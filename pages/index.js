@@ -4,15 +4,13 @@ import Layout, { siteTitle } from '../components/layout';
 import utilStyles from '../styles/utils.module.css';
 import styles from '../styles/Home.module.css';
 import { getSortedPostsData } from '../lib/posts';
-import { getNotionPosts } from '../lib/notion';
 import Link from 'next/link';
 import Date from '../components/date';
 import Arrow from '../components/arrow';
 
 export async function getStaticProps() {
   const allPostsData = getSortedPostsData();
-  const allNotionData = await getNotionPosts();
-  return { props: { allPostsData, allNotionData } };
+  return { props: { allPostsData } };
 }
 
 const researchThreads = [
@@ -63,7 +61,8 @@ function SectionLabel({ number, children }) {
   );
 }
 
-export default function Home({ allPostsData, allNotionData }) {
+export default function Home({ allPostsData }) {
+  const writings = allPostsData.filter(item => item.post_type === 'writing' && item.visible === 'true');
   const projects = allPostsData.filter(item => item.post_type === 'project' && item.visible === 'true');
   return (
     <Layout home>
@@ -100,7 +99,7 @@ export default function Home({ allPostsData, allNotionData }) {
         <SectionLabel number="02">Notes</SectionLabel>
         <h2 id="writing-heading" className={styles.sectionTitle}>Technical writing.</h2>
         <p className={styles.sectionDescription}>Explorations of hardware, machine learning, and software engineering.</p>
-        {allNotionData.length ? <EntryList entries={allNotionData} /> : <p className={styles.empty}>No articles are listed at the moment.</p>}
+        {writings.length ? <EntryList entries={writings} /> : <p className={styles.empty}>No articles are listed at the moment.</p>}
       </section>
 
       <section className={styles.section} id="projects" aria-labelledby="projects-heading">
