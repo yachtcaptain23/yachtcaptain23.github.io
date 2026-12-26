@@ -1,11 +1,10 @@
 import Head from 'next/head';
-import Image from 'next/image';
 import styles from './layout.module.css';
-import utilStyles from '../styles/utils.module.css';
 import Link from 'next/link';
+import Arrow from './arrow';
 
 const name = 'Albert Wang';
-export const siteTitle = "Al's Website";
+export const siteTitle = "Albert Wang | Computation, Systems, Economics";
 
 // Social link icons as inline SVGs
 const GitHubIcon = () => (
@@ -20,84 +19,51 @@ const LinkedInIcon = () => (
   </svg>
 );
 
+function SocialLinks() {
+  return (
+    <div className={styles.socialLinks}>
+      <a href="https://github.com/yachtcaptain23" target="_blank" rel="noopener noreferrer" className={styles.socialLink}>
+        <GitHubIcon /> GitHub <Arrow direction="external" />
+      </a>
+      <a href="https://www.linkedin.com/in/albert-wang-275b393a/" target="_blank" rel="noopener noreferrer" className={styles.socialLink}>
+        <LinkedInIcon /> LinkedIn <Arrow direction="external" />
+      </a>
+    </div>
+  );
+}
+
 export default function Layout({ children, home }) {
   return (
     <div className={styles.container}>
       <Head>
         <link rel="icon" href="/favicon.ico" />
-        <meta
-          name="description"
-          content="Albert Wang - Software Engineer. Xoogler, ex-Brave, ex-Soothe, former Amazonian. Writings on software engineering and projects."
-        />
-        <meta
-          property="og:image"
-          content={`https://og-image.vercel.app/${encodeURI(
-            siteTitle,
-          )}.png?theme=light&md=0&fontSize=75px&images=https%3A%2F%2Fassets.vercel.com%2Fimage%2Fupload%2Ffront%2Fassets%2Fdesign%2Fnextjs-black-logo.svg`}
-        />
-        <meta name="og:title" content={siteTitle} />
-        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="description" content="Albert Wang — software engineer exploring computation, reliable systems, and the economics of technology." />
+        <meta property="og:title" content={siteTitle} />
+        <meta property="og:description" content="Computation, systems, economics, technical writing and engineering work." />
+        <meta name="twitter:card" content="summary" />
       </Head>
+      <a className={styles.skipLink} href="#main-content">Skip to content</a>
       <header className={styles.header}>
-        {home ? (
-          <>
-            <Image
-              priority
-              src="/images/avatars-500x500.jpg"
-              className={styles.avatar}
-              height={150}
-              width={150}
-              alt="Albert Wang"
-            />
-            <h1 className={utilStyles.heading2Xl}>{name}</h1>
-            <p className={styles.tagline}>Software Engineer</p>
-            <div className={styles.socialLinks}>
-              <a
-                href="https://github.com/yachtcaptain23"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.socialLink}
-                aria-label="GitHub"
-              >
-                <GitHubIcon />
-              </a>
-              <a
-                href="https://www.linkedin.com/in/albert-wang-275b393a/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.socialLink}
-                aria-label="LinkedIn"
-              >
-                <LinkedInIcon />
-              </a>
-            </div>
-          </>
-        ) : (
-          <>
-            <Link href="/">
-              <Image
-                priority
-                src="/images/avatars-500x500.jpg"
-                className={styles.avatar}
-                height={108}
-                width={108}
-                alt="Albert Wang"
-              />
-            </Link>
-            <h2 className={utilStyles.headingLg} style={{ borderBottom: 'none', paddingBottom: 0 }}>
-              <Link href="/" className={utilStyles.colorInherit}>
-                {name}
-              </Link>
-            </h2>
-          </>
-        )}
+        <Link href="/" className={styles.brand} aria-label="Albert Wang, home">
+          <span>Albert Wang</span>
+        </Link>
+        <nav className={styles.nav} aria-label="Main navigation">
+          <Link href="/#questions">Questions</Link>
+          <Link href="/#writing">Notes</Link>
+          <Link href="/#projects">Work</Link>
+          <Link href="/#about">Background</Link>
+        </nav>
       </header>
-      <main>{children}</main>
+      <main id="main-content" className={home ? styles.homeMain : styles.articleMain}>{children}</main>
       {!home && (
         <div className={styles.backToHome}>
-          <Link href="/">← Back to home</Link>
+          <Link href="/"><Arrow direction="left" /> Back to home</Link>
         </div>
       )}
+      <footer className={styles.footer}>
+        <span>Albert Wang</span>
+        <SocialLinks />
+      </footer>
     </div>
   );
 }
