@@ -1,58 +1,77 @@
 import Layout from '../../components/layout';
-import { getAllPostIds, getPostData } from '../../lib/posts';
-import { getAllNotionPostIds, getNotionPostContent } from '../../lib/notion';
+import { getAllPostIds, getPostData, getSeriesContext } from '../../lib/posts';
 import Head from 'next/head';
+import Link from 'next/link';
 import Date from '../../components/date';
+import Arrow from '../../components/arrow';
 import utilStyles from '../../styles/utils.module.css';
+import postStyles from '../../styles/Post.module.css';
 
 export async function getStaticProps({ params }) {
-  // Try to get markdown post first
-  try {
-    const postData = await getPostData(params.id);
-    return {
-      props: {
-        postData,
-      },
-    };
-  } catch (error) {
-    // If markdown fails, try Notion
-    try {
-      const notionData = await getNotionPostContent(params.id);
-      // Get metadata from the list (we need title and date)
-      const { getNotionPosts } = require('../../lib/notion');
-      const allPosts = await getNotionPosts();
-      const postMeta = allPosts.find(post => post.id === params.id);
-      
-      return {
-        props: {
-          postData: {
-            id: notionData.id,
-            title: postMeta?.title || 'Untitled',
-            date: postMeta?.date || '',
-            contentHtml: notionData.contentHtml,
-          },
-        },
-      };
-    } catch (notionError) {
-      console.error('Error fetching post:', error, notionError);
-      return {
-        notFound: true,
-      };
-    }
-  }
+  const postData = await getPostData(params.id);
+  const seriesContext = getSeriesContext(params.id);
+  return { props: { postData, seriesContext } };
 }
 
 export async function getStaticPaths() {
-  const markdownPaths = getAllPostIds();
-  const notionPaths = await getAllNotionPostIds();
-  
   return {
-    paths: [...markdownPaths, ...notionPaths],
+    paths: getAllPostIds(),
     fallback: false,
   };
 }
 
-export default function Post({ postData }) {
+function SeriesNav({ seriesContext }) {
+  const { name, posts, currentIndex } = seriesContext;
+  return (
+    <nav className={postStyles.seriesBox} aria-label={`${name} series`}>
+      <p className={postStyles.seriesEyebrow}>
+        Series · {name} · Part {currentIndex + 1} of {posts.length}
+      </p>
+      <ol className={postStyles.seriesList}>
+        {posts.map((item, idx) => {
+          const isCurrent = idx === currentIndex;
+          const label = String(item.series_order ?? idx + 1).padStart(2, '0');
+          return (
+            <li key={item.id} className={postStyles.seriesItem}>
+              <span className={postStyles.seriesIndex} aria-hidden="true">{label}</span>
+              {isCurrent ? (
+                <span className={postStyles.seriesCurrent} aria-current="page">
+                  {item.short_title}
+                </span>
+              ) : (
+                <Link href={`/posts/${item.id}`} className={postStyles.seriesLink}>
+                  {item.short_title}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+function SeriesPager({ prev, next }) {
+  if (!prev && !next) return null;
+  return (
+    <nav className={postStyles.pager} aria-label="Series pagination">
+      {prev && (
+        <Link href={`/posts/${prev.id}`} className={postStyles.pagerLink}>
+          <span className={postStyles.pagerLabel}><Arrow direction="left" /> Previous</span>
+          <span className={postStyles.pagerTitle}>{prev.short_title}</span>
+        </Link>
+      )}
+      {next && (
+        <Link href={`/posts/${next.id}`} className={`${postStyles.pagerLink} ${postStyles.pagerNext}`}>
+          <span className={postStyles.pagerLabel}>Next <Arrow direction="right" /></span>
+          <span className={postStyles.pagerTitle}>{next.short_title}</span>
+        </Link>
+      )}
+    </nav>
+  );
+}
+
+export default function Post({ postData, seriesContext }) {
   return (
     <Layout>
       <Head>
@@ -63,7 +82,9 @@ export default function Post({ postData }) {
         <div className={utilStyles.lightText}>
           <Date dateString={postData.date} />
         </div>
+        {seriesContext && <SeriesNav seriesContext={seriesContext} />}
         <div className={utilStyles.markdown} dangerouslySetInnerHTML={{ __html: postData.contentHtml }} />
+        {seriesContext && <SeriesPager prev={seriesContext.prev} next={seriesContext.next} />}
       </article>
     </Layout>
   );
