@@ -36,21 +36,60 @@ const workContext = {
   'scaling-brave-creators': 'Brave · Scaling a creator platform to a million users.',
 };
 
-function EntryList({ entries, showWorkContext = false }) {
+function groupWritings(writings) {
+  const groups = [];
+  const seriesMap = new Map();
+
+  for (const post of writings) {
+    if (post.series) {
+      if (!seriesMap.has(post.series)) {
+        const group = { type: 'series', series: post.series, entries: [] };
+        seriesMap.set(post.series, group);
+        groups.push(group);
+      }
+      seriesMap.get(post.series).entries.push(post);
+    } else {
+      groups.push({ type: 'standalone', entries: [post] });
+    }
+  }
+
+  for (const group of groups) {
+    if (group.type === 'series') {
+      group.entries.sort((a, b) => {
+        const orderA = typeof a.series_order === 'number' ? a.series_order : Number.MAX_SAFE_INTEGER;
+        const orderB = typeof b.series_order === 'number' ? b.series_order : Number.MAX_SAFE_INTEGER;
+        if (orderA !== orderB) return orderA - orderB;
+        return (a.date || '').localeCompare(b.date || '');
+      });
+    }
+  }
+
+  return groups;
+}
+
+function EntryList({ entries, showWorkContext = false, showSeriesOrder = false }) {
   return (
     <ul className={utilStyles.list}>
-      {entries.map(({ id, date, title }) => (
-        <li className={utilStyles.listItem} key={id}>
-          <Link href={`/posts/${id}`} className={utilStyles.entryLink}>
-            <div>
-              <h3>{title}</h3>
-              {showWorkContext && workContext[id] && <p className={styles.workContext}>{workContext[id]}</p>}
-              {date && <span className={utilStyles.lightText}><Date dateString={date} /></span>}
-            </div>
-            <span className={utilStyles.entryArrow}><Arrow /></span>
-          </Link>
-        </li>
-      ))}
+      {entries.map(({ id, date, title, short_title, summary, series_order }, index) => {
+        const displayTitle = showSeriesOrder && short_title ? short_title : title;
+        const contextText = summary || (showWorkContext && workContext[id]);
+        const orderLabel = showSeriesOrder ? String(series_order ?? index + 1).padStart(2, '0') : null;
+        return (
+          <li className={utilStyles.listItem} key={id}>
+            <Link href={`/posts/${id}`} className={utilStyles.entryLink}>
+              <div className={showSeriesOrder ? styles.seriesEntryBody : undefined}>
+                {orderLabel && <span className={styles.seriesEntryIndex} aria-hidden="true">{orderLabel}</span>}
+                <div>
+                  <h3>{displayTitle}</h3>
+                  {contextText && <p className={styles.workContext}>{contextText}</p>}
+                  {date && <span className={utilStyles.lightText}><Date dateString={date} /></span>}
+                </div>
+              </div>
+              <span className={utilStyles.entryArrow}><Arrow /></span>
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -63,6 +102,7 @@ function SectionLabel({ number, children }) {
 
 export default function Home({ allPostsData }) {
   const writings = allPostsData.filter(item => item.post_type === 'writing' && item.visible === 'true');
+  const writingGroups = groupWritings(writings);
   const projects = allPostsData.filter(item => item.post_type === 'project' && item.visible === 'true');
   return (
     <Layout home>
@@ -99,7 +139,20 @@ export default function Home({ allPostsData }) {
         <SectionLabel number="02">Notes</SectionLabel>
         <h2 id="writing-heading" className={styles.sectionTitle}>Technical writing.</h2>
         <p className={styles.sectionDescription}>Explorations of hardware, machine learning, and software engineering.</p>
-        {writings.length ? <EntryList entries={writings} /> : <p className={styles.empty}>No articles are listed at the moment.</p>}
+        {writingGroups.length ? (
+          writingGroups.map((group, idx) => (
+            <div key={group.type === 'series' ? group.series : `standalone-${idx}`} className={styles.writingGroup}>
+              {group.type === 'series' && (
+                <p className={styles.seriesHeading}>
+                  Series · {group.series} · {group.entries.length} parts
+                </p>
+              )}
+              <EntryList entries={group.entries} showSeriesOrder={group.type === 'series'} />
+            </div>
+          ))
+        ) : (
+          <p className={styles.empty}>No articles are listed at the moment.</p>
+        )}
       </section>
 
       <section className={styles.section} id="projects" aria-labelledby="projects-heading">
